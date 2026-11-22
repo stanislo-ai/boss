@@ -101,6 +101,25 @@ b.u { background: var(--mark); font-weight: 600; padding: 0 2px; border-radius: 
 .fix td:first-child { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1px; }
 .fix td:last-child { color: var(--good); font-weight: 600; }
 
+/* fiszki */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chips button.chip { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 500; }
+.chips button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.card { margin: 16px 0 12px; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-bottom: 4px solid var(--accent); border-radius: 14px; cursor: pointer; user-select: none; }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.card .lab { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.card .word { font: 700 clamp(1.6rem, 6vw, 2.2rem)/1.2 var(--display); overflow-wrap: anywhere; }
+.card.back { background: var(--accent-soft); }
+.card .hint { font-size: 13px; color: var(--muted); }
+.fc-info { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.fc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.fc-actions button { flex: 1 1 120px; }
+button.no { background: transparent; color: var(--bad); border-color: var(--bad); }
+button.yes { background: var(--good); border-color: var(--good); }
+:root[data-theme="dark"] button.yes { color: #10241a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.yes { color: #10241a; } }
+
 /* sprawdzian */
 .q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
 .q .n { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--accent); }
@@ -143,6 +162,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
   <a href="#czasowniki">Czasowniki</a>
   <a href="#przeszlosc">Präteritum</a>
   <a href="#bledy">Błędy</a>
+  <a href="#fiszki">Fiszki</a>
   <a href="#sprawdzian">Sprawdzian</a>
 </nav>
 
@@ -368,6 +388,23 @@ footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
   </table></div>
 </section>
 
+<section id="fiszki">
+  <h2><span>Fiszki</span> · słówka</h2>
+  <p class="sub">Kliknij kartę, żeby ją odwrócić. „Umiem" usuwa kartę z talii, „Jeszcze raz" odkłada ją na koniec.</p>
+  <div class="chips" id="fc-decks" role="group" aria-label="Talia"></div>
+  <div class="chips" id="fc-dir" role="group" aria-label="Kierunek">
+    <button type="button" class="chip" data-dir="pl" aria-pressed="true">PL → DE</button>
+    <button type="button" class="chip" data-dir="de" aria-pressed="false">DE → PL</button>
+  </div>
+  <div class="fc-info"><span id="fc-left"></span><span id="fc-known"></span></div>
+  <div class="card" id="fc-card" role="button" tabindex="0" aria-live="polite"></div>
+  <div class="fc-actions">
+    <button type="button" class="no" id="fc-again">Jeszcze raz</button>
+    <button type="button" class="ghost" id="fc-flip">Odwróć</button>
+    <button type="button" class="yes" id="fc-know">Umiem</button>
+  </div>
+</section>
+
 <section id="sprawdzian">
   <h2><span>Sprawdzian</span> · tłumaczenie zdań</h2>
   <p class="sub">Przetłumacz na niemiecki, wpisz i sprawdź. Wielkość liter i znaki interpunkcyjne nie mają znaczenia, umlauty tak.</p>
@@ -379,6 +416,141 @@ footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
 </div>
 
 <script>
+var CARDS = [
+  ["Rodzina","die Familie","rodzina"],["Rodzina","die Eltern","rodzice"],["Rodzina","der Vater","ojciec"],["Rodzina","die Mutter","matka"],
+  ["Rodzina","die Mama","mama"],["Rodzina","der Papa","tata"],["Rodzina","die Großeltern","dziadkowie"],["Rodzina","die Großmutter","babcia"],
+  ["Rodzina","der Großvater","dziadek"],["Rodzina","die Oma","babcia (potocznie)"],["Rodzina","der Opa","dziadek (potocznie)"],["Rodzina","die Kinder","dzieci"],
+  ["Rodzina","die Tochter","córka"],["Rodzina","der Sohn","syn"],["Rodzina","die Geschwister","rodzeństwo"],["Rodzina","die Schwester","siostra"],
+  ["Rodzina","der Bruder","brat"],["Rodzina","die Verwandten","krewni"],["Rodzina","die Tante","ciocia"],["Rodzina","der Onkel","wujek"],
+  ["Rodzina","die Cousine","kuzynka"],["Rodzina","der Cousin","kuzyn"],["Rodzina","das Einzelkind","jedynak, jedynaczka"],
+  ["Zwierzęta","das Tier","zwierzę"],["Zwierzęta","das Haustier","zwierzę domowe"],["Zwierzęta","der Hund","pies"],["Zwierzęta","der Goldfisch","złota rybka"],
+  ["Zwierzęta","der Hamster","chomik"],["Zwierzęta","der Papagei","papuga"],["Zwierzęta","die Katze","kot"],["Zwierzęta","das Pferd","koń"],["Zwierzęta","das Kaninchen","królik"],
+  ["Zawody","der Arzt","lekarz"],["Zawody","die Ärztin","lekarka"],["Zawody","der Bauer","rolnik"],["Zawody","die Bäuerin","rolniczka"],
+  ["Zawody","der Koch","kucharz"],["Zawody","die Köchin","kucharka"],["Zawody","der Kellner","kelner"],["Zawody","die Kellnerin","kelnerka"],
+  ["Zawody","der Manager","menadżer"],["Zawody","die Managerin","menadżerka"],["Zawody","der Taxifahrer","taksówkarz"],["Zawody","die Taxifahrerin","taksówkarka"],
+  ["Zawody","der Lehrer","nauczyciel"],["Zawody","die Lehrerin","nauczycielka"],["Zawody","der Polizist","policjant"],["Zawody","die Polizistin","policjantka"],
+  ["Zawody","der Verkäufer","sprzedawca"],["Zawody","die Verkäuferin","sprzedawczyni"],["Zawody","der Mechaniker","mechanik"],["Zawody","die Mechanikerin","mechaniczka"],
+  ["Zawody","der Beruf","zawód"],
+  ["Przymiotniki","süß","słodki"],["Przymiotniki","schön","piękny"],["Przymiotniki","nett","miły"],["Przymiotniki","lustig","wesoły"],
+  ["Przymiotniki","nicht schön","nieładny"],["Przymiotniki","nicht nett","niemiły"],["Przymiotniki","langweilig","nudny"],["Przymiotniki","schrecklich","straszny"],
+  ["Czasowniki","lieben","kochać"],["Czasowniki","mögen","lubić"],["Czasowniki","nerven","denerwować"],["Czasowniki","ignorieren","ignorować"],
+  ["Czasowniki","finden","uważać, znajdować"],["Czasowniki","Zeit haben für","mieć czas dla"],["Czasowniki","verstehen","rozumieć"],["Czasowniki","möchten","chcieć, chciałbym"],
+  ["Czasowniki","werden","zostać, stawać się"],["Czasowniki","schlafen","spać"],["Czasowniki","waschen","myć"],["Czasowniki","fahren","jechać"],
+  ["Czasowniki","sein","być"],["Czasowniki","haben","mieć"],["Czasowniki","reparieren","naprawiać"],
+  ["Miejsca","zu Hause","w domu"],["Miejsca","bei Oma","u babci"],["Miejsca","am Meer","nad morzem"],["Miejsca","im Gebirge","w górach"],
+  ["Miejsca","in Spanien","w Hiszpanii"],["Miejsca","in Berlin","w Berlinie"],["Miejsca","die Ferien","wakacje"],
+  ["Zaimki","mich","mnie"],["Zaimki","dich","cię, ciebie"],["Zaimki","ihn","go, jego"],["Zaimki","uns","nas"],["Zaimki","euch","was"]
+];
+var DECKS = ["Wszystko","Rodzina","Zwierzęta","Zawody","Przymiotniki","Czasowniki","Miejsca","Zaimki"];
+var fc = { deck: "Wszystko", dir: "pl", queue: [], total: 0, known: 0, flipped: false };
+var elCard = document.getElementById("fc-card");
+var elDecks = document.getElementById("fc-decks");
+var elDir = document.getElementById("fc-dir");
+
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function fcBuild() {
+  var list = CARDS.filter(function (c) { return fc.deck === "Wszystko" || c[0] === fc.deck; });
+  fc.queue = shuffle(list.slice());
+  fc.total = list.length;
+  fc.known = 0;
+  fc.flipped = false;
+  fcShow();
+}
+function fcWord(text, de) {
+  var w = document.createElement("div");
+  w.className = "word";
+  var m = de && text.match(/^(der|die|das) (.+)$/);
+  if (m) {
+    var s = document.createElement("span");
+    s.className = m[1];
+    s.textContent = m[1] + " ";
+    w.appendChild(s);
+    w.appendChild(document.createTextNode(m[2]));
+  } else {
+    w.textContent = text;
+  }
+  return w;
+}
+function fcShow() {
+  document.getElementById("fc-left").textContent = "Zostało: " + fc.queue.length + " z " + fc.total;
+  document.getElementById("fc-known").textContent = "Umiem: " + fc.known;
+  elCard.textContent = "";
+  elCard.classList.toggle("back", fc.flipped);
+  if (!fc.queue.length) {
+    var d = document.createElement("div");
+    d.className = "word";
+    d.textContent = "Koniec talii!";
+    var h = document.createElement("div");
+    h.className = "hint";
+    h.textContent = "Umiesz wszystkie karty. Kliknij, żeby zacząć od nowa.";
+    elCard.appendChild(d); elCard.appendChild(h);
+    elCard.setAttribute("aria-label", "Koniec talii");
+    return;
+  }
+  var c = fc.queue[0];
+  var frontIsPl = fc.dir === "pl";
+  var showPl = fc.flipped ? !frontIsPl : frontIsPl;
+  var lab = document.createElement("div");
+  lab.className = "lab";
+  lab.textContent = showPl ? "po polsku" : "po niemiecku";
+  elCard.appendChild(lab);
+  elCard.appendChild(fcWord(showPl ? c[2] : c[1], !showPl));
+  if (!fc.flipped) {
+    var hi = document.createElement("div");
+    hi.className = "hint";
+    hi.textContent = "kliknij, żeby odwrócić";
+    elCard.appendChild(hi);
+  }
+  elCard.setAttribute("aria-label", "Fiszka: " + (showPl ? c[2] : c[1]));
+}
+function fcFlip() {
+  if (!fc.queue.length) { fcBuild(); return; }
+  fc.flipped = !fc.flipped;
+  fcShow();
+}
+function fcNext(know) {
+  if (!fc.queue.length) return;
+  var c = fc.queue.shift();
+  if (know) { fc.known++; } else { fc.queue.push(c); }
+  fc.flipped = false;
+  fcShow();
+}
+DECKS.forEach(function (name) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.textContent = name;
+  b.setAttribute("aria-pressed", name === fc.deck ? "true" : "false");
+  b.addEventListener("click", function () {
+    fc.deck = name;
+    elDecks.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    fcBuild();
+  });
+  elDecks.appendChild(b);
+});
+elDir.querySelectorAll("button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    fc.dir = b.getAttribute("data-dir");
+    elDir.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    fc.flipped = false;
+    fcShow();
+  });
+});
+elCard.addEventListener("click", fcFlip);
+elCard.addEventListener("keydown", function (e) {
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); fcFlip(); }
+});
+document.getElementById("fc-flip").addEventListener("click", fcFlip);
+document.getElementById("fc-know").addEventListener("click", function () { fcNext(true); });
+document.getElementById("fc-again").addEventListener("click", function () { fcNext(false); });
+fcBuild();
+
 var Q = [
   ["Kocham cię.", ["Ich liebe dich"]],
   ["On mnie denerwuje.", ["Er nervt mich"]],
