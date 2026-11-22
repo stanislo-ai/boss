@@ -1,0 +1,443 @@
+<title>Notatki z niemieckiego</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: strona w kratkę jak zeszyt, jedna kolumna, sticky pasek działów, sekcje z tabelami, na końcu sprawdzian. */
+:root {
+  --bg: #fbfaff;
+  --surface: #ffffff;
+  --fg: #231f33;
+  --muted: #6b6683;
+  --line: #e3dff0;
+  --grid: #ece8f7;
+  --accent: #7b4fd6;
+  --accent-soft: #efe8fc;
+  --der: #2f6fd1;
+  --die: #cc3f6e;
+  --das: #2d8a5b;
+  --good: #1f7a46;
+  --good-bg: #e3f5ea;
+  --bad: #b3261e;
+  --bad-bg: #fde8e6;
+  --mark: #fff0a8;
+  --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17141f; --surface: #1f1b2b; --fg: #ece9f6; --muted: #a29cbb; --line: #332e45; --grid: #221e30;
+    --accent: #b997ff; --accent-soft: #2c2342; --der: #7fb0ff; --die: #ff8fb0; --das: #6fd5a1;
+    --good: #7fdca7; --good-bg: #1c3427; --bad: #ff9b92; --bad-bg: #3b1f1f; --mark: #5a4d12;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17141f; --surface: #1f1b2b; --fg: #ece9f6; --muted: #a29cbb; --line: #332e45; --grid: #221e30;
+  --accent: #b997ff; --accent-soft: #2c2342; --der: #7fb0ff; --die: #ff8fb0; --das: #6fd5a1;
+  --good: #7fdca7; --good-bg: #1c3427; --bad: #ff9b92; --bad-bg: #3b1f1f; --mark: #5a4d12;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--fg);
+  font: 400 16px/1.6 var(--text);
+  padding-block: 0 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
+.wrap { max-width: 760px; margin: 0 auto; }
+
+header { padding: 40px 0 20px; }
+.kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 8px; }
+h1 { font: 700 clamp(2rem, 7vw, 3rem)/1.05 var(--display); margin: 0 0 12px; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0; max-width: 56ch; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 11;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; margin-bottom: 8px;
+  scrollbar-width: thin;
+}
+nav a {
+  flex: none; text-decoration: none; color: var(--fg); font-size: 14px; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+}
+nav a:hover, nav a:focus-visible { background: var(--accent-soft); border-color: var(--accent); outline: none; }
+
+section { padding-top: 36px; scroll-margin-top: 64px; }
+h2 { font: 700 1.6rem/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h2 span { background: linear-gradient(transparent 58%, var(--accent-soft) 58%); padding: 0 4px; margin-left: -4px; }
+h3 { font: 600 1rem/1.3 var(--text); margin: 24px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+p { margin: 8px 0; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--accent-soft); }
+td.pl { color: var(--muted); }
+.der { color: var(--der); font-weight: 600; }
+.die { color: var(--die); font-weight: 600; }
+.das { color: var(--das); font-weight: 600; }
+b.u { background: var(--mark); font-weight: 600; padding: 0 2px; border-radius: 3px; }
+
+.ex { margin: 14px 0; display: grid; gap: 6px; }
+.ex p { margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; }
+.ex em { color: var(--muted); font-style: normal; display: block; font-size: 14px; }
+
+.note { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 16px 0; font-size: 15px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cols > * { min-width: 0; }
+
+.fix td:first-child { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 1px; }
+.fix td:last-child { color: var(--good); font-weight: 600; }
+
+/* sprawdzian */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.q .n { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--accent); }
+.q .pl { font-size: 17px; margin: 2px 0 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type="text"] {
+  flex: 1 1 220px; min-width: 0; font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px;
+}
+input[type="text"]:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  font: 600 14px var(--text); cursor: pointer; border-radius: 8px; padding: 9px 14px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+}
+:root[data-theme="dark"] button { color: #17141f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button { color: #17141f; } }
+button.ghost { background: transparent; color: var(--accent); }
+.res { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 15px; }
+.res[hidden] { display: none; }
+.res.ok { background: var(--good-bg); color: var(--good); }
+.res.no { background: var(--bad-bg); color: var(--bad); }
+.score { position: sticky; bottom: 12px; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 16px; font-weight: 600; }
+footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+<header>
+  <p class="kicker">Deutsch · klasa · przygotowanie do pracy klasowej</p>
+  <h1>Notatki z niemieckiego</h1>
+  <p class="lede">Rodzina, zwierzęta, zawody, zaimki w bierniku i tłumaczenie zdań. Wszystko z Twojego zeszytu, uporządkowane i poprawione. Na końcu jest sprawdzian.</p>
+</header>
+
+<nav aria-label="Działy">
+  <a href="#rodzina">Rodzina</a>
+  <a href="#zwierzeta">Zwierzęta</a>
+  <a href="#zawody">Zawody</a>
+  <a href="#zaimki">Zaimki</a>
+  <a href="#czasowniki">Czasowniki</a>
+  <a href="#przeszlosc">Präteritum</a>
+  <a href="#bledy">Błędy</a>
+  <a href="#sprawdzian">Sprawdzian</a>
+</nav>
+
+<section id="rodzina">
+  <h2><span>Rodzina</span> · die Familie</h2>
+  <p class="sub">Temat: meine Familie</p>
+  <div class="tw"><table>
+    <tr><th>Niemiecki</th><th>Polski</th></tr>
+    <tr><td>die Eltern</td><td class="pl">rodzice (der Vater + die Mutter, potocznie die Mama + der Papa)</td></tr>
+    <tr><td>die Großeltern</td><td class="pl">dziadkowie (die Großmutter + der Großvater, potocznie die Oma + der Opa)</td></tr>
+    <tr><td>die Kinder</td><td class="pl">dzieci (die Tochter + der Sohn)</td></tr>
+    <tr><td>die Geschwister</td><td class="pl">rodzeństwo (die Schwester + der Bruder)</td></tr>
+    <tr><td>die Verwandten</td><td class="pl">krewni (die Tante + der Onkel)</td></tr>
+    <tr><td>die Cousine + der Cousin</td><td class="pl">kuzynka + kuzyn</td></tr>
+  </table></div>
+
+  <h3>Hast du Geschwister? Czy masz rodzeństwo?</h3>
+  <div class="ex">
+    <p>Ja, ich habe Geschwister.</p>
+    <p>Ich habe <b class="u">einen</b> Bruder und <b class="u">eine</b> Schwester. <em>Mam jednego brata i jedną siostrę.</em></p>
+    <p>Ich habe zwei Schwestern. / Ich habe zwei Brüder.</p>
+    <p>Nein, ich habe <b class="u">keine</b> Geschwister. <em>Nie mam rodzeństwa.</em></p>
+    <p>Ich bin ein Einzelkind. <em>Jestem jedynakiem / jedynaczką.</em></p>
+    <p>Meine Schwester ist nett. <em>Moja siostra jest miła.</em></p>
+    <p>Mein Bruder nervt mich. <em>Mój brat mnie denerwuje.</em></p>
+  </div>
+
+  <h3>Biernik po „haben"</h3>
+  <div class="tw"><table>
+    <tr><th>Rodzaj</th><th>Mianownik</th><th>Biernik</th><th>Przeczenie</th></tr>
+    <tr><td class="der">der</td><td>ein Bruder</td><td><b class="u">einen</b> Bruder</td><td><b class="u">keinen</b> Bruder</td></tr>
+    <tr><td class="die">die</td><td>eine Schwester</td><td>eine Schwester</td><td><b class="u">keine</b> Schwester</td></tr>
+    <tr><td class="das">das</td><td>ein Kind</td><td>ein Kind</td><td><b class="u">kein</b> Kind</td></tr>
+    <tr><td>liczba mnoga</td><td>–</td><td>–</td><td><b class="u">keine</b> Geschwister</td></tr>
+  </table></div>
+  <p class="note">Zmienia się tylko rodzaj męski: <b>ein → einen</b>, <b>kein → keinen</b>. Geschwister i Eltern występują tylko w liczbie mnogiej.</p>
+
+  <h3>Gdzie? Przyimki miejsca</h3>
+  <div class="tw"><table>
+    <tr><th>Niemiecki</th><th>Polski</th></tr>
+    <tr><td>zu Hause</td><td class="pl">w domu</td></tr>
+    <tr><td>bei Oma</td><td class="pl">u babci</td></tr>
+    <tr><td>am Meer</td><td class="pl">nad morzem</td></tr>
+    <tr><td>im Gebirge</td><td class="pl">w górach</td></tr>
+    <tr><td>in Spanien</td><td class="pl">w Hiszpanii</td></tr>
+    <tr><td>in Berlin</td><td class="pl">w Berlinie</td></tr>
+  </table></div>
+  <div class="ex">
+    <p>Ich war in den Ferien am Meer.</p>
+    <p>Wir waren in den Ferien im Gebirge.</p>
+    <p>Heute ist Montag, der fünfte Oktober.</p>
+  </div>
+</section>
+
+<section id="zwierzeta">
+  <h2><span>Zwierzęta</span> · die Tiere</h2>
+  <p class="sub">Temat: Wie findest du Tiere? · das Tier – zwierzę, das Haustier – zwierzę domowe</p>
+  <div class="cols">
+    <div class="tw"><table>
+      <tr><th class="der">der</th><th>Polski</th></tr>
+      <tr><td>Hund</td><td class="pl">pies</td></tr>
+      <tr><td>Goldfisch</td><td class="pl">złota rybka</td></tr>
+      <tr><td>Hamster</td><td class="pl">chomik</td></tr>
+      <tr><td>Papagei</td><td class="pl">papuga</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><th class="die">die</th><th>Polski</th></tr>
+      <tr><td>Katze</td><td class="pl">kot</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><th class="das">das</th><th>Polski</th></tr>
+      <tr><td>Pferd</td><td class="pl">koń</td></tr>
+      <tr><td>Kaninchen</td><td class="pl">królik</td></tr>
+    </table></div>
+  </div>
+  <div class="ex">
+    <p>Das ist <b class="u">mein</b> Hund.</p>
+    <p>Das ist <b class="u">meine</b> Katze.</p>
+  </div>
+
+  <h3>Opinie: Ich finde … + przymiotnik</h3>
+  <div class="cols">
+    <div class="tw"><table>
+      <tr><th>Niemiecki</th><th>Polski</th></tr>
+      <tr><td>süß</td><td class="pl">słodki</td></tr>
+      <tr><td>schön</td><td class="pl">piękny</td></tr>
+      <tr><td>nett</td><td class="pl">miły</td></tr>
+      <tr><td>lustig</td><td class="pl">wesoły</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><th>Niemiecki</th><th>Polski</th></tr>
+      <tr><td>nicht schön</td><td class="pl">nieładny</td></tr>
+      <tr><td>nicht nett</td><td class="pl">niemiły</td></tr>
+      <tr><td>langweilig</td><td class="pl">nudny</td></tr>
+      <tr><td>schrecklich</td><td class="pl">straszny</td></tr>
+    </table></div>
+  </div>
+  <div class="ex">
+    <p>Ich finde <b class="u">den</b> Hund süß.</p>
+    <p>Ich finde die Katze schön.</p>
+    <p>Ich finde das Pferd nett.</p>
+  </div>
+  <p class="note">Po <b>finden</b> jest biernik, więc <span class="der">der</span> Hund → <b>den</b> Hund. Rodzaj żeński i nijaki zostają bez zmian.</p>
+</section>
+
+<section id="zawody">
+  <h2><span>Zawody</span> · die Berufe</h2>
+  <p class="sub">Was möchtest du werden? Kim chciałbyś zostać?</p>
+  <div class="tw"><table>
+    <tr><th>♂</th><th>♀</th><th>Polski</th></tr>
+    <tr><td>der Arzt</td><td>die <b class="u">Ä</b>rztin</td><td class="pl">lekarz</td></tr>
+    <tr><td>der Bauer</td><td>die B<b class="u">ä</b>uerin</td><td class="pl">rolnik</td></tr>
+    <tr><td>der Koch</td><td>die K<b class="u">ö</b>chin</td><td class="pl">kucharz</td></tr>
+    <tr><td>der Kellner</td><td>die Kellnerin</td><td class="pl">kelner</td></tr>
+    <tr><td>der Manager</td><td>die Managerin</td><td class="pl">menadżer</td></tr>
+    <tr><td>der Taxifahrer</td><td>die Taxifahrerin</td><td class="pl">taksówkarz</td></tr>
+    <tr><td>der Lehrer</td><td>die Lehrerin</td><td class="pl">nauczyciel</td></tr>
+    <tr><td>der Polizist</td><td>die Polizistin</td><td class="pl">policjant</td></tr>
+    <tr><td>der Verkäufer</td><td>die Verkäuferin</td><td class="pl">sprzedawca</td></tr>
+    <tr><td>der Mechaniker</td><td>die Mechanikerin</td><td class="pl">mechanik</td></tr>
+  </table></div>
+  <p class="note">Forma żeńska to zwykle <b>-in</b>. Czasem dochodzi umlaut (Arzt → Ärztin).</p>
+
+  <h3>möchten · chcieć, chciałbym</h3>
+  <div class="cols">
+    <div class="tw"><table>
+      <tr><td>ich</td><td>möchte</td></tr>
+      <tr><td>du</td><td>möchtest</td></tr>
+      <tr><td>er / sie / es</td><td>möchte</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><td>wir</td><td>möchten</td></tr>
+      <tr><td>ihr</td><td>möchtet</td></tr>
+      <tr><td>sie / Sie</td><td>möchten</td></tr>
+    </table></div>
+  </div>
+  <div class="ex">
+    <p>Ich möchte Lehrerin werden. <em>Chciałabym zostać nauczycielką. „werden" stoi na końcu zdania.</em></p>
+    <p>Meine Mama ist Ärztin. <em>Bez rodzajnika przed zawodem.</em></p>
+    <p>Mein Papa repariert Autos. Er ist Mechaniker von Beruf. <em>Mój tata naprawia samochody. Z zawodu jest mechanikiem.</em></p>
+  </div>
+</section>
+
+<section id="zaimki">
+  <h2><span>Zaimki osobowe</span> · mianownik i biernik</h2>
+  <p class="sub">Nominativ (kto?) → Akkusativ (kogo?)</p>
+  <div class="tw"><table>
+    <tr><th>Nominativ</th><th>Akkusativ</th><th>Po polsku</th></tr>
+    <tr><td>ich</td><td><b class="u">mich</b></td><td class="pl">mnie</td></tr>
+    <tr><td>du</td><td><b class="u">dich</b></td><td class="pl">cię, ciebie</td></tr>
+    <tr><td>er</td><td><b class="u">ihn</b></td><td class="pl">go, jego</td></tr>
+    <tr><td>sie</td><td>sie</td><td class="pl">ją</td></tr>
+    <tr><td>es</td><td>es</td><td class="pl">je, go</td></tr>
+    <tr><td>wir</td><td><b class="u">uns</b></td><td class="pl">nas</td></tr>
+    <tr><td>ihr</td><td><b class="u">euch</b></td><td class="pl">was</td></tr>
+    <tr><td>sie (oni, one)</td><td>sie</td><td class="pl">ich, je</td></tr>
+    <tr><td>Sie (Pan, Pani)</td><td>Sie</td><td class="pl">Pana, Panią, Państwa</td></tr>
+  </table></div>
+  <p class="note">Zmieniają się tylko <b>ich, du, er, wir, ihr</b>. Reszta jest taka sama. Małe „sie" to ją / ich / je, a wielkie „Sie" to forma grzecznościowa.</p>
+
+  <h3>Czasowniki z biernikiem</h3>
+  <div class="tw"><table>
+    <tr><th>Czasownik</th><th>Polski</th><th>Przykład</th></tr>
+    <tr><td>lieben</td><td class="pl">kochać</td><td>Ich liebe dich. · Er liebt sie.</td></tr>
+    <tr><td>mögen</td><td class="pl">lubić</td><td>Ich mag sie.</td></tr>
+    <tr><td>nerven</td><td class="pl">denerwować</td><td>Er nervt mich. · Ich nerve dich.</td></tr>
+    <tr><td>ignorieren</td><td class="pl">ignorować</td><td>Sie ignoriert ihn.</td></tr>
+    <tr><td>finden</td><td class="pl">uważać</td><td>Ich finde sie schön.</td></tr>
+    <tr><td>Zeit haben für</td><td class="pl">mieć czas dla</td><td>Ich habe Zeit für dich.</td></tr>
+    <tr><td>verstehen</td><td class="pl">rozumieć</td><td>Ich verstehe dich (nicht).</td></tr>
+  </table></div>
+</section>
+
+<section id="czasowniki">
+  <h2><span>Odmiana</span> · czas teraźniejszy</h2>
+  <p class="sub">a → ä w 2. i 3. osobie liczby pojedynczej (du, er / sie / es)</p>
+  <div class="tw"><table>
+    <tr><th></th><th>schlafen · spać</th><th>waschen · myć</th><th>fahren · jechać</th></tr>
+    <tr><td>ich</td><td>schlafe</td><td>wasche</td><td>fahre</td></tr>
+    <tr><td>du</td><td>schl<b class="u">ä</b>fst</td><td>w<b class="u">ä</b>schst</td><td>f<b class="u">ä</b>hrst</td></tr>
+    <tr><td>er / sie / es</td><td>schl<b class="u">ä</b>ft</td><td>w<b class="u">ä</b>scht</td><td>f<b class="u">ä</b>hrt</td></tr>
+    <tr><td>wir</td><td>schlafen</td><td>waschen</td><td>fahren</td></tr>
+    <tr><td>ihr</td><td>schlaft</td><td>wascht</td><td>fahrt</td></tr>
+    <tr><td>sie / Sie</td><td>schlafen</td><td>waschen</td><td>fahren</td></tr>
+  </table></div>
+  <div class="ex">
+    <p>Ich schlafe gut. Wie schläfst du?</p>
+    <p>Ich fahre Rad (Fahrrad).</p>
+  </div>
+</section>
+
+<section id="przeszlosc">
+  <h2><span>Präteritum</span> · czas przeszły prosty</h2>
+  <div class="tw"><table>
+    <tr><th></th><th>sein · być</th><th>haben · mieć</th></tr>
+    <tr><td>ich</td><td>war</td><td>hatte</td></tr>
+    <tr><td>du</td><td>warst</td><td>hattest</td></tr>
+    <tr><td>er / sie / es</td><td>war</td><td>hatte</td></tr>
+    <tr><td>wir</td><td>waren</td><td>hatten</td></tr>
+    <tr><td>ihr</td><td>wart</td><td>hattet</td></tr>
+    <tr><td>sie / Sie</td><td>waren</td><td>hatten</td></tr>
+  </table></div>
+  <div class="ex">
+    <p>Ich habe einen Hund. → Ich <b class="u">hatte</b> einen Hund.</p>
+    <p>Ich <b class="u">war</b> in den Ferien am Meer.</p>
+  </div>
+  <p class="note">Ich i er / sie / es mają w Präteritum taką samą formę: war / war, hatte / hatte.</p>
+</section>
+
+<section id="bledy">
+  <h2><span>Błędy z zeszytu</span></h2>
+  <p class="sub">Przekreślone to wersja z notatek, zielone to poprawna.</p>
+  <div class="tw fix"><table>
+    <tr><th>Masz</th><th>Ma być</th></tr>
+    <tr><td>Er liebst sie</td><td>Er liebt sie</td></tr>
+    <tr><td>Ich nervt micht</td><td>Er nervt mich</td></tr>
+    <tr><td>Ich versteche dich</td><td>Ich verstehe dich</td></tr>
+    <tr><td>zeit för dich</td><td>Zeit für dich</td></tr>
+    <tr><td>in der Ferien</td><td>in den Ferien</td></tr>
+    <tr><td>Ich bin em Einzelkind</td><td>Ich bin ein Einzelkind</td></tr>
+    <tr><td>Meine Schwester is nett</td><td>Meine Schwester ist nett</td></tr>
+    <tr><td>er / sie / es hatt</td><td>er / sie / es hatte</td></tr>
+  </table></div>
+</section>
+
+<section id="sprawdzian">
+  <h2><span>Sprawdzian</span> · tłumaczenie zdań</h2>
+  <p class="sub">Przetłumacz na niemiecki, wpisz i sprawdź. Wielkość liter i znaki interpunkcyjne nie mają znaczenia, umlauty tak.</p>
+  <div id="quiz"></div>
+  <div class="score"><span id="score">Wynik: 0 / 12</span><button class="ghost" id="reset" type="button">Zacznij od nowa</button></div>
+</section>
+
+<footer>Zrobione z Twoich notatek. Powodzenia na pracy klasowej!</footer>
+</div>
+
+<script>
+var Q = [
+  ["Kocham cię.", ["Ich liebe dich"]],
+  ["On mnie denerwuje.", ["Er nervt mich"]],
+  ["Ona go ignoruje.", ["Sie ignoriert ihn"]],
+  ["Rozumiem cię.", ["Ich verstehe dich"]],
+  ["Nie rozumiem cię.", ["Ich verstehe dich nicht"]],
+  ["Mam czas dla ciebie.", ["Ich habe Zeit für dich"]],
+  ["Lubię ją.", ["Ich mag sie"]],
+  ["Uważam go za miłego.", ["Ich finde ihn nett"]],
+  ["Mam jednego brata i jedną siostrę.", ["Ich habe einen Bruder und eine Schwester"]],
+  ["Nie mam rodzeństwa.", ["Ich habe keine Geschwister"]],
+  ["Chciałbym zostać policjantem.", ["Ich möchte Polizist werden"]],
+  ["Miałem psa.", ["Ich hatte einen Hund"]]
+];
+var norm = function (s) {
+  return s.toLowerCase().replace(/[.,!?;:"']/g, "").replace(/\s+/g, " ").trim();
+};
+var done = {};
+var box = document.getElementById("quiz");
+var scoreEl = document.getElementById("score");
+
+function updateScore() {
+  var ok = 0;
+  for (var k in done) { if (done[k]) ok++; }
+  scoreEl.textContent = "Wynik: " + ok + " / " + Q.length;
+}
+
+Q.forEach(function (item, i) {
+  var d = document.createElement("div");
+  d.className = "q";
+  d.innerHTML =
+    '<div class="n">ZADANIE ' + (i + 1) + '</div>' +
+    '<div class="pl"></div>' +
+    '<div class="row"><input type="text" id="q' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Odpowiedź do zadania ' + (i + 1) + '">' +
+    '<button type="button" data-i="' + i + '">Sprawdź</button></div>' +
+    '<div class="res" hidden></div>';
+  d.querySelector(".pl").textContent = item[0];
+  box.appendChild(d);
+
+  var input = d.querySelector("input");
+  var res = d.querySelector(".res");
+  function check() {
+    var val = norm(input.value);
+    if (!val) return;
+    var good = item[1].some(function (a) { return norm(a) === val; });
+    done[i] = good;
+    res.hidden = false;
+    res.className = "res " + (good ? "ok" : "no");
+    res.textContent = good ? "Dobrze! " + item[1][0] + "." : "Poprawna odpowiedź: " + item[1][0] + ".";
+    updateScore();
+  }
+  d.querySelector("button").addEventListener("click", check);
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+});
+
+document.getElementById("reset").addEventListener("click", function () {
+  done = {};
+  box.querySelectorAll("input").forEach(function (el) { el.value = ""; });
+  box.querySelectorAll(".res").forEach(function (el) { el.hidden = true; });
+  updateScore();
+});
+</script>
