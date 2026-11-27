@@ -83,13 +83,13 @@ def make_carrier(midi_curve, n):
         ph = np.cumsum(440 * 2 ** ((pitch + d - 69) / 12) / SR) + rng.random()
         out += 2 * (ph % 1) - 1                                    # saw
         out += 0.6 * np.sign(np.sin(2 * np.pi * (ph + 0.25)))      # square
-        for octv, g in ((-12, 0.35), (-24, 0.15)):                 # body under the lead
+        for octv, g in ((-12, 0.6), (-24, 0.35)):                 # body under the lead
             p2 = np.cumsum(440 * 2 ** ((pitch + octv + d - 69) / 12) / SR) + rng.random()
             out += g * (2 * (p2 % 1) - 1)
     return out / np.abs(out).max()
 
 
-def vocode(mod, carrier):
+def vocode(mod, carrier, flatten=0.3):
     n = len(mod)
     mod = np.append(mod[0], mod[1:] - 0.9 * mod[:-1])  # pre-emphasis
     f, Zm = spec(mod)
@@ -105,14 +105,37 @@ def vocode(mod, carrier):
     tot = np.sqrt((Em ** 2).sum(0, keepdims=True)) + 1e-12
     Ef = Em ** 0.7
     Ef *= tot / (np.sqrt((Ef ** 2).sum(0, keepdims=True)) + 1e-12)
-    Em = 0.35 * Em + 0.65 * Ef
-    Em *= (1 + 2.2 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 800) / 0.45) ** 2))[:, None]
+    Em = (1 - flatten) * Em + flatten * Ef
+    Em *= (1 + 1.2 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 800) / 0.45) ** 2))[:, None]
     Ec = np.maximum(Ec, 0.35 * Ec.max(0, keepdims=True))  # partial whitening
     Y = Zc / (Ec + 1e-9) * Em * (1 - 0.75 * U) + Zn / (En + 1e-9) * Em * (0.04 + 0.9 * U)
     _, y = istft(Y, SR, nperseg=NFFT, noverlap=NFFT - HOP)
     y = sosfilt(butter(4, 160, "hp", fs=SR, output="sos"), y[:n])
     y += 0.35 * sosfilt(butter(2, 3500, "hp", fs=SR, output="sos"), y)
     return y / (np.abs(y).max() + 1e-12)
+
+
+# ------------------------------------------------------------- dynamics
+def envelope(x, att=0.005, rel=0.15):
+    """peak-ish follower on a 5 ms RMS, returns per-sample envelope."""
+    w = int(0.005 * SR)
+    r = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "same"))
+    a, b = np.exp(-1 / (att * SR)), np.exp(-1 / (rel * SR))
+    out = np.empty_like(r)
+    e = 0.0
+    for i, v in enumerate(r):
+        e = a * e + (1 - a) * v if v > e else b * e + (1 - b) * v
+        out[i] = e
+    return out
+
+
+def compress(x, thresh_db=-24, ratio=4.0, makeup=True):
+    env = envelope(x, 0.003, 0.08)
+    lvl = 20 * np.log10(env + 1e-9)
+    over = np.maximum(lvl - thresh_db, 0)
+    g = 10 ** (-over * (1 - 1 / ratio) / 20)
+    y = x * g
+    return y / (np.abs(y).max() + 1e-12) if makeup else y
 
 
 # ------------------------------------------------------------- fx
@@ -155,7 +178,10 @@ def main():
     ap.add_argument("--drop-song", type=float, required=True, help="song time of the drop")
     ap.add_argument("--loop", type=float, required=True, help="intro loop length in s (4 bars)")
     ap.add_argument("--song-start", type=float, default=0.0, help="song time where music starts")
-    ap.add_argument("--music-gain", type=float, default=0.6)
+    ap.add_argument("--music-gain", type=float, default=0.45)
+    ap.add_argument("--dry", type=float, default=0.35, help="amount of the original voice under the vocoder")
+    ap.add_argument("--duck", type=float, default=0.5, help="how much the music dips while he talks (0..1)")
+    ap.add_argument("--flatten", type=float, default=0.3, help="0 = most intelligible, 1 = most 'synthy'")
     ap.add_argument("--wav-out", default=None)
     a = ap.parse_args()
 
@@ -191,12 +217,22 @@ def main():
         return np.interp(s, t_s, m_s)
 
     carrier = make_carrier(midi_curve, n)
-    voc = vocode(clip, carrier)
+    voc = compress(vocode(clip, carrier, a.flatten), -22, 4)
+    # original voice, band-limited + compressed, tucked under the vocoder
+    dry = sosfilt(butter(2, [180, 9000], "bp", fs=SR, output="sos"), clip)
+    dry = compress(dry, -24, 4)
+    voice = voc + a.dry * dry
+    voice /= np.abs(voice).max()
     beat = a.loop / 16
-    v = space(voc, beat)
+    v = space(voice, beat)
     v /= np.abs(v).max()
 
-    mix = v * 0.9 + music * a.music_gain / np.abs(music).max()
+    # duck the music while he talks so the words come through
+    env = envelope(clip, 0.01, 0.25)
+    env = np.clip(env / (np.percentile(env, 95) + 1e-12), 0, 1)
+    music = music * (1 - a.duck * env)[:, None]
+
+    mix = v * 1.0 + music * a.music_gain / np.abs(music).max()
     mix = np.tanh(mix * 1.1) / np.tanh(1.1)
     mix *= 0.89 / np.abs(mix).max()
     mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
