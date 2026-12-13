@@ -143,7 +143,7 @@
    -20
   ]
  ],
- "rot_deg": 8,
+ "rot_deg": 10,
  "squash": 0.03,
  "wave_px": 1.5,
  "intro_end": 3.04,
@@ -254,13 +254,13 @@
   150,
   140
  ],
- "arm_deg": 3,
+ "arm_deg": 4,
  "snap": 0.3,
- "alternate": true,
- "shake_px": 4,
+ "alternate": false,
+ "shake_px": 42,
  "shake_rot": 0.3,
  "zoom_punch": 0.012,
- "overscan": 1.02,
+ "overscan": 1.045,
  "neck_backing": {
   "poly": [
    [
@@ -487,5 +487,10 @@
    "limb": 0
   }
  ],
- "motion": "smooth"
+ "motion": "bop",
+ "bop_gamma": 1.4,
+ "lead": 0.03,
+ "shake_style": "steps",
+ "shake_every": 1,
+ "shake_steps_per_s": 15
 }

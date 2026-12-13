@@ -250,6 +250,12 @@ def main(cfg_path):
     def motion(t):
         q = (t - offset) / period; kb = math.floor(q); p = q - kb
         e = ease_out_back(min(p / snap, 1.0))
+        if cfg.get("motion", "snap") == "bop":
+            # measured on the reference edits: sharp peak exactly on the kick, rounded rest between beats
+            d = ((t - offset + cfg.get("lead", 0.0)) / period + 0.5) % 1.0 - 0.5
+            b = (1 - abs(math.sin(math.pi * d))) ** cfg.get("bop_gamma", 1.4)
+            sgn = (1 if kb % 2 == 0 else -1) if alternate else 1
+            return sgn * b, b, kb, p
         if cfg.get("motion", "snap") == "smooth":  # clean sine sway: one side on even beats, other on odd
             hn = math.cos(math.pi * q) if alternate else 0.5 + 0.5 * math.cos(2 * math.pi * p)
             return hn, 0.5 + 0.5 * math.cos(2 * math.pi * p), kb, p
@@ -296,7 +302,24 @@ def main(cfg_path):
             ya, yb, xa, xb = max(cy_ - R, 0), min(cy_ + R + 1, H), max(cx_ - R, 0), min(cx_ + R + 1, W)
             if ya < yb and xa < xb:
                 out[ya:yb, xa:xb] += st * img_g[ya - (cy_ - R):yb - (cy_ - R), xa - (cx_ - R):xb - (cx_ - R)]
-        if shake and cfg.get("shake_px", 0):
+        if shake and cfg.get("shake_style") == "steps" and cfg.get("shake_px", 0):
+            # stepped corner-jump shake measured on the reference (positions held ~4 frames @60fps)
+            pat = [(1, -1), (0.85, 0.95), (-1, 0.85), (-0.85, -0.65), (0, 0), (-0.55, -0.33), (-0.43, 0.3), (-0.06, 0.12)]
+            q = (t - offset) / period; kb2 = math.floor(q + 0.02)
+            since = t - (offset + kb2 * period)
+            every = cfg.get("shake_every", 1)
+            step = int(since * cfg.get("shake_steps_per_s", 15))
+            if kb2 % every == 0 and 0 <= step < len(pat) and t >= intro:
+                within = since * cfg.get("shake_steps_per_s", 15) - step
+                dx_, dy_ = pat[step]; mir = -1 if (kb2 // every) % 2 else 1
+                a_ = cfg["shake_px"] * (W / 1080) * (1 - 0.12 * within)
+                M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, cfg.get("overscan", 1.04))
+                M[0, 2] += a_ * dx_ * mir; M[1, 2] += a_ * dy_
+                out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+            elif cfg.get("overscan", 1.0) != 1.0:
+                M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, cfg.get("overscan", 1.04))
+                out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+        elif shake and cfg.get("shake_px", 0):
             amp = (1 - p) ** 4  # short hit right after each beat, then still
             f = cfg.get("shake_hz", 9.0)
             nx = math.sin(t * 2 * math.pi * f + kb * 1.7) * 0.6 + math.sin(t * 2 * math.pi * f * 1.6 + kb * 4.1) * 0.4
