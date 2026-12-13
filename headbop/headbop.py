@@ -250,6 +250,9 @@ def main(cfg_path):
     def motion(t):
         q = (t - offset) / period; kb = math.floor(q); p = q - kb
         e = ease_out_back(min(p / snap, 1.0))
+        if cfg.get("motion", "snap") == "smooth":  # clean sine sway: one side on even beats, other on odd
+            hn = math.cos(math.pi * q) if alternate else 0.5 + 0.5 * math.cos(2 * math.pi * p)
+            return hn, 0.5 + 0.5 * math.cos(2 * math.pi * p), kb, p
         if alternate:  # snap side to side: left on even beats, right on odd ones
             sgn = 1 if kb % 2 == 0 else -1
             hn = sgn * (2 * e - 1)
@@ -294,11 +297,12 @@ def main(cfg_path):
             if ya < yb and xa < xb:
                 out[ya:yb, xa:xb] += st * img_g[ya - (cy_ - R):yb - (cy_ - R), xa - (cx_ - R):xb - (cx_ - R)]
         if shake and cfg.get("shake_px", 0):
-            amp = punch ** 0.7
-            nx = math.sin(t * 2 * math.pi * 21 + kb * 1.7) * 0.6 + math.sin(t * 2 * math.pi * 33 + kb * 4.1) * 0.4
-            ny = math.sin(t * 2 * math.pi * 19 + kb * 2.9) * 0.6 + math.sin(t * 2 * math.pi * 29 + kb * 0.7) * 0.4
-            nr = math.sin(t * 2 * math.pi * 13 + kb * 3.3)
-            z = cfg.get("overscan", 1.04) + cfg.get("zoom_punch", 0.03) * punch
+            amp = (1 - p) ** 4  # short hit right after each beat, then still
+            f = cfg.get("shake_hz", 9.0)
+            nx = math.sin(t * 2 * math.pi * f + kb * 1.7) * 0.6 + math.sin(t * 2 * math.pi * f * 1.6 + kb * 4.1) * 0.4
+            ny = math.sin(t * 2 * math.pi * f * 0.9 + kb * 2.9) * 0.6 + math.sin(t * 2 * math.pi * f * 1.4 + kb * 0.7) * 0.4
+            nr = math.sin(t * 2 * math.pi * f * 0.7 + kb * 3.3)
+            z = cfg.get("overscan", 1.04) + cfg.get("zoom_punch", 0.03) * amp
             M = cv2.getRotationMatrix2D((W / 2, H / 2), cfg.get("shake_rot", 1.0) * amp * nr, z)
             M[0, 2] += cfg["shake_px"] * amp * nx; M[1, 2] += cfg["shake_px"] * amp * ny
             out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)

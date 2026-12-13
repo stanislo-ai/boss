@@ -143,9 +143,9 @@
    -20
   ]
  ],
- "rot_deg": 12,
- "squash": 0.05,
- "wave_px": 2.0,
+ "rot_deg": 8,
+ "squash": 0.03,
+ "wave_px": 1.5,
  "intro_end": 3.04,
  "font": "LilitaOne-Regular.ttf",
  "title_lines": [
@@ -254,13 +254,13 @@
   150,
   140
  ],
- "arm_deg": 7,
+ "arm_deg": 3,
  "snap": 0.3,
  "alternate": true,
- "shake_px": 14,
- "shake_rot": 1.0,
- "zoom_punch": 0.03,
- "overscan": 1.04,
+ "shake_px": 4,
+ "shake_rot": 0.3,
+ "zoom_punch": 0.012,
+ "overscan": 1.02,
  "neck_backing": {
   "poly": [
    [
@@ -486,5 +486,6 @@
    "strength": 0.85,
    "limb": 0
   }
- ]
+ ],
+ "motion": "smooth"
 }
