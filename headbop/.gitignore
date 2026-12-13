@@ -1,0 +1,7 @@
+models/
+projects/*/work/
+projects/*/*.mp4
+projects/*/*.mp3
+projects/*/*.jpg
+projects/*/*.png
+__pycache__/
