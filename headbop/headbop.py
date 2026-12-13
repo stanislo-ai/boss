@@ -159,15 +159,43 @@ def main(cfg_path):
             if not os.path.exists(hp):
                 cv2.imwrite(hp, lama(img, hole))
             head_img = cv2.imread(hp)
+        head_vis = head_vis * (1 - cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 0.8))
     else:
         head_img = img
-    body = char * (1 - poly_mask(img.shape, cfg["head_poly"]))
+    head_poly = poly_mask(img.shape, cfg["head_poly"])
+    body = char * (1 - head_poly)
+    # ---- limbs (arms): rotate around their own pivot, opposite to the head
+    limb_masks = []; keep_hole = np.zeros(img.shape[:2], np.uint8)
+    for L in cfg.get("limbs", []):
+        lp = poly_mask(img.shape, L["poly"])
+        la = lp * char * (1 - head_poly)
+        cut = poly_mask(img.shape, L["cut"]) * lp
+        if L.get("keep"):  # part of the body hidden behind the limb: keep it, repainted, so a moving limb uncovers torso not sky
+            kp = poly_mask(img.shape, L["keep"]) * cut * char
+            keep_hole |= (kp > 0.3).astype(np.uint8)
+            cut = cut * (1 - poly_mask(img.shape, L["keep"]))
+        body = body * (1 - cut)  # far part leaves the body; near-shoulder part stays as backing
+        limb_masks.append(la)
+    if keep_hole.any():
+        fp = f"{work}/body_fill.png"
+        if not os.path.exists(fp):
+            cv2.imwrite(fp, lama(img, cv2.dilate(keep_hole, np.ones((5, 5), np.uint8))))
+        body_img = cv2.imread(fp)
+    else:
+        body_img = img
+    # ---- neck backing: flat skin drawn under the head, shows only when a big tilt uncovers the neck
+    backing = np.zeros(img.shape[:2], np.float32)
+    if cfg.get("neck_backing"):
+        backing = poly_mask(img.shape, cfg["neck_backing"]["poly"], blur=1.5) * char
+    back_col = np.array(cfg.get("neck_backing", {}).get("color", [0, 0, 0])[::-1], np.float32)
 
     # ---- background plate (character removed, top padded)
     bpath = f"{work}/bg_plate.png"
     big = cv2.copyMakeBorder(img, pad_top, 0, 0, 0, cv2.BORDER_REPLICATE)
     if not os.path.exists(bpath):
         hole = cv2.dilate((char > 0.05).astype(np.uint8), np.ones((25, 25), np.uint8))
+        for cx_, cy_, r_ in cfg.get("bg_clear_circles", []):  # e.g. glow that should move with a limb
+            cv2.circle(hole, (cx_, cy_), r_, 1, -1)
         hole = cv2.copyMakeBorder(hole, pad_top, 0, 0, 0, cv2.BORDER_CONSTANT, value=0)
         if pad_top: hole[:pad_top + 4] = 1
         cv2.imwrite(bpath, lama(big, hole))
@@ -184,10 +212,20 @@ def main(cfg_path):
         return ((p[0] - x0) * k, (p[1] + pad_top - y0) * k)
 
     src = to_canvas(cv2.copyMakeBorder(img, pad_top, 0, 0, 0, cv2.BORDER_REPLICATE)).astype(np.float32)
+    bsrc = to_canvas(cv2.copyMakeBorder(body_img, pad_top, 0, 0, 0, cv2.BORDER_REPLICATE)).astype(np.float32)
     hsrc = to_canvas(cv2.copyMakeBorder(head_img, pad_top, 0, 0, 0, cv2.BORDER_REPLICATE)).astype(np.float32)
     bgc = to_canvas(bg).astype(np.float32)
-    A_body, A_head, A_front = [np.clip(to_canvas(m), 0, 1) for m in (body, head_ext, front)]
+    A_body, A_head, A_front, A_back = [np.clip(to_canvas(m), 0, 1) for m in (body, head_vis if cfg.get("neck_backing") else head_ext, front, backing)]
+    A_limbs = [np.clip(to_canvas(m), 0, 1) for m in limb_masks]
     pivot = pt(cfg["pivot"]); anchor = pt(cfg["anchor"])
+    limb_cfg = cfg.get("limbs", [])
+    limb_piv = [pt(L["pivot"]) for L in limb_cfg]
+    back_rgb = np.ones((H, W, 3), np.float32) * back_col
+    if cfg.get("neck_backing", {}).get("outline", True):  # anime-style contour so an uncovered neck reads as a neck
+        hb = (A_back > 0.5).astype(np.uint8)
+        edge = hb - cv2.erode(hb, np.ones((5, 5), np.uint8))
+        edge = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 0.7)[..., None]
+        back_rgb = back_rgb * (1 - edge) + np.array([45, 35, 50], np.float32) * edge
 
     # ---- timing
     audio = cfg["audio"]
@@ -197,39 +235,80 @@ def main(cfg_path):
     print(f"period {period:.3f}s ({60/period:.1f} bpm) offset {offset:.3f} dur {dur:.2f}")
 
     rot = cfg.get("rot_deg", 6.0); sq = cfg.get("squash", 0.03)
+    arm_deg = cfg.get("arm_deg", 0.0); snap = cfg.get("snap", 0.3)
+    alternate = cfg.get("alternate", True)
     wave_amp = cfg.get("wave_px", 1.6) * k
     ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
     head_h = max(pivot[1], 1)
     wave_w = np.clip((pivot[1] - ys) / head_h, 0, 1) ** 1.5
 
     font = os.path.join(HERE, "fonts", cfg.get("font", "LilitaOne-Regular.ttf"))
-    green = cfg.get("green_screen", False)
 
-    def scene(t, bg_img):
-        p = ((t - offset) / period) % 1.0
-        c = 0.5 + 0.5 * math.cos(2 * math.pi * p)  # 1 on the beat
-        ang = rot * c * cfg.get("rot_sign", 1)
-        sx, sy = 1 + sq * c, 1 - sq * c
+    def ease_out_back(x, c1=cfg.get("overshoot", 1.70158)):
+        return 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2
+
+    def motion(t):
+        q = (t - offset) / period; kb = math.floor(q); p = q - kb
+        e = ease_out_back(min(p / snap, 1.0))
+        if alternate:  # snap side to side: left on even beats, right on odd ones
+            sgn = 1 if kb % 2 == 0 else -1
+            hn = sgn * (2 * e - 1)
+        else:          # one-sided bop, back to neutral between beats
+            hn = 1 - e if p > snap else e
+        return hn, (1 - p) ** 3, kb, p
+
+    glows = []
+    for G in cfg.get("glows", []):
+        r = G["radius"] * k; R = int(r * 2.2)
+        yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+        d = np.sqrt(xx ** 2 + yy ** 2) / r
+        prof = np.exp(-d ** 2 * 1.6) * (d < 2.2)
+        glows.append((pt(G["center"]), R, prof[..., None] * np.array(G["color"][::-1], np.float32), G))
+
+    def scene(t, bg_img, shake=True):
+        hn, punch, kb, p = motion(t)
+        ang = rot * hn * cfg.get("rot_sign", 1)
+        sx, sy = 1 + sq * punch, 1 - sq * punch
         S = np.array([[sx, 0, anchor[0] * (1 - sx)], [0, sy, anchor[1] * (1 - sy)]], np.float32)
-        R = cv2.getRotationMatrix2D(pivot, ang, 1.0)
-        SR = (aff(S) @ aff(R))[:2]
+        SR = (aff(S) @ aff(cv2.getRotationMatrix2D(pivot, ang, 1.0)))[:2]
         # hair wave
         ph = 2 * math.pi * (t / (period * 2))
         dx = wave_amp * wave_w * np.sin(ys / (16.1 * k) * 2 * math.pi * 0.25 + ph)
         mx = (xs + dx).astype(np.float32)
         head_src = cv2.remap(hsrc, mx, ys, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         head_a = cv2.remap(A_head, mx, ys, cv2.INTER_LINEAR)
-        out = bg_img.copy()
-        for rgb, a, M in ((src, A_body, S), (head_src, head_a, SR), (src, A_front, S)):
-            r, al = warp_rgba(rgb, a, M, (W, H)); out = over(out, r, al)
-        return out, c
+        layers = [(back_rgb, A_back, S), (bsrc, A_body, S), (head_src, head_a, SR), (src, A_front, S)]
+        limb_M = []
+        for L, A_l, lpv in zip(limb_cfg, A_limbs, limb_piv):
+            la = -arm_deg * hn * L.get("sign", 1) * cfg.get("rot_sign", 1)
+            M = (aff(S) @ aff(cv2.getRotationMatrix2D(lpv, la, 1.0)))[:2]
+            layers.append((src, A_l, M)); limb_M.append(M)
+        out = bg_img.copy(); alpha = np.zeros((H, W), np.float32)
+        for rgb, a, M in layers:
+            r, al = warp_rgba(rgb, a, M, (W, H)); out = over(out, r, al); alpha = al + alpha * (1 - al)
+        for (c0, R, img_g, G) in glows:  # additive glow that follows its limb
+            M = limb_M[G["limb"]] if G.get("limb") is not None else S
+            cx_ = int(M[0, 0] * c0[0] + M[0, 1] * c0[1] + M[0, 2]); cy_ = int(M[1, 0] * c0[0] + M[1, 1] * c0[1] + M[1, 2])
+            st = G.get("strength", 1.0) * (0.75 + 0.5 * punch)
+            ya, yb, xa, xb = max(cy_ - R, 0), min(cy_ + R + 1, H), max(cx_ - R, 0), min(cx_ + R + 1, W)
+            if ya < yb and xa < xb:
+                out[ya:yb, xa:xb] += st * img_g[ya - (cy_ - R):yb - (cy_ - R), xa - (cx_ - R):xb - (cx_ - R)]
+        if shake and cfg.get("shake_px", 0):
+            amp = punch ** 0.7
+            nx = math.sin(t * 2 * math.pi * 21 + kb * 1.7) * 0.6 + math.sin(t * 2 * math.pi * 33 + kb * 4.1) * 0.4
+            ny = math.sin(t * 2 * math.pi * 19 + kb * 2.9) * 0.6 + math.sin(t * 2 * math.pi * 29 + kb * 0.7) * 0.4
+            nr = math.sin(t * 2 * math.pi * 13 + kb * 3.3)
+            z = cfg.get("overscan", 1.04) + cfg.get("zoom_punch", 0.03) * punch
+            M = cv2.getRotationMatrix2D((W / 2, H / 2), cfg.get("shake_rot", 1.0) * amp * nr, z)
+            M[0, 2] += cfg["shake_px"] * amp * nx; M[1, 2] += cfg["shake_px"] * amp * ny
+            out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+        return out, alpha
 
-    if os.environ.get("DEBUG_C"):
-        # dump stills at given beat-cycle values (1 = on beat / max tilt)
-        for cv in map(float, os.environ["DEBUG_C"].split(",")):
-            pp = math.acos(2 * cv - 1) / (2 * math.pi)
-            fr, _ = scene(offset + period * (10 + pp), bgc)
-            cv2.imwrite(f"{work}/debug_c{cv:.2f}.png", np.clip(fr, 0, 255).astype(np.uint8))
+    if os.environ.get("DEBUG_T"):
+        # stills at beat-relative times: e.g. 10.3 = beat 10, 30% into it
+        for bt in map(float, os.environ["DEBUG_T"].split(",")):
+            fr, _ = scene(offset + period * bt, bgc, shake=False)
+            cv2.imwrite(f"{work}/debug_{bt:.2f}.png", np.clip(fr, 0, 255).astype(np.uint8))
         return
     lines = cfg.get("title_lines", [])
     outs = [(cfg.get("output", "out.mp4"), False)]
@@ -247,7 +326,7 @@ def main(cfg_path):
         for i in range(n):
             t = start + i / FPS
             if is_green:
-                frame, _ = scene(t, green_bg)
+                frame, _ = scene(t, green_bg, shake=False)
             elif t < intro:
                 frame = np.zeros((H, W, 3), np.float32)
                 # character whooshes in during the last part of the intro
@@ -255,8 +334,8 @@ def main(cfg_path):
                 if t > intro - whoosh:
                     u = (t - (intro - whoosh)) / whoosh
                     sc, f2 = 0.55 + 0.45 * u ** 2, None
-                    fr, _ = scene(t, np.zeros_like(green_bg))
-                    a = np.clip(A_body + A_head, 0, 1)
+                    fr, a = scene(t, np.zeros_like(green_bg), shake=False)
+                    fr = fr / np.maximum(a[..., None], 1e-3)
                     M = np.array([[sc, 0, (1 - sc) * W / 2 + (1 - u) * W * 0.7], [0, sc, (1 - sc) * H]], np.float32)
                     r, al = warp_rgba(fr, a, M, (W, H))
                 tr, ta = text_layer(W, H, lines, t, font)
