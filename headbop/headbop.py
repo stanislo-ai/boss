@@ -274,6 +274,42 @@ def main(cfg_path):
         prof = np.exp(-d ** 2 * 1.6) * (d < 2.2)
         glows.append((pt(G["center"]), R, prof[..., None] * np.array(G["color"][::-1], np.float32), G))
 
+    # ---- animated background: slow camera pan across the full plate + beat pulse + drifting particles
+    BA = cfg.get("bg_anim")
+    if BA:
+        bg_full = cv2.resize(bg, (int(round(bg.shape[1] * k)), int(round(bg.shape[0] * k))),
+                             interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
+        rng = np.random.default_rng(7)
+        NP = BA.get("particles", 0)
+        P = dict(x=rng.uniform(0, W, NP), y=rng.uniform(0, H, NP), r=rng.uniform(2.0, 6.0, NP),
+                 a=rng.uniform(0.25, 0.9, NP), vx=rng.uniform(0.6, 1.4, NP), vy=rng.uniform(-1.4, -0.4, NP),
+                 ph=rng.uniform(0, 2 * math.pi, NP), fw=rng.uniform(0.3, 0.9, NP))
+        pcol = np.array(BA.get("particle_color", [150, 210, 255])[::-1], np.float32)
+
+    def bg_at(t):
+        if not BA: return bgc
+        tr = max(t - intro, 0) + BA.get("pre_roll", 0.0)
+        vx = BA.get("pan_px_per_s", 30) * k
+        xw = x0 * k - vx * tr  # window moves left => clouds slide right
+        xw = float(np.clip(xw, 0, bg_full.shape[1] - W))
+        _, b, _, _ = motion(t)
+        z = BA.get("zoom", 1.0) + BA.get("pulse", 0.02) * b
+        drift_y = BA.get("bob_px", 0) * k * math.sin(2 * math.pi * tr / (period * 8))
+        Mi = np.array([[1 / z, 0, xw + W / 2 - W / 2 / z], [0, 1 / z, H / 2 - H / 2 / z + drift_y]], np.float32)
+        out = cv2.warpAffine(bg_full, Mi, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+        if NP:
+            sc = 0.5; lay = np.zeros((int(H * sc), int(W * sc)), np.float32)
+            sp = BA.get("particle_speed", 60) * k
+            px = (P["x"] + P["vx"] * sp * tr + 12 * np.sin(P["ph"] + tr * P["fw"] * 2)) % (W + 40) - 20
+            py = (P["y"] + P["vy"] * sp * tr) % (H + 40) - 20
+            tw = 0.6 + 0.4 * np.sin(P["ph"] + tr * 3 * P["fw"])
+            for xx, yy, rr, aa in zip(px, py, P["r"], P["a"] * tw * (1 + 0.6 * b)):
+                cv2.circle(lay, (int(xx * sc), int(yy * sc)), max(int(rr * sc * k), 1), float(aa), -1, cv2.LINE_AA)
+            lay = cv2.GaussianBlur(lay, (0, 0), 2.0)
+            lay = cv2.resize(lay, (W, H))[..., None]
+            out = out + lay * pcol * BA.get("particle_strength", 1.0)
+        return out
+
     def scene(t, bg_img, shake=True):
         hn, punch, kb, p = motion(t)
         ang = rot * hn * cfg.get("rot_sign", 1)
@@ -334,7 +370,7 @@ def main(cfg_path):
     if os.environ.get("DEBUG_T"):
         # stills at beat-relative times: e.g. 10.3 = beat 10, 30% into it
         for bt in map(float, os.environ["DEBUG_T"].split(",")):
-            fr, _ = scene(offset + period * bt, bgc, shake=False)
+            fr, _ = scene(offset + period * bt, bg_at(offset + period * bt), shake=False)
             cv2.imwrite(f"{work}/debug_{bt:.2f}.png", np.clip(fr, 0, 255).astype(np.uint8))
         return
     lines = cfg.get("title_lines", [])
@@ -370,7 +406,7 @@ def main(cfg_path):
                 if t > intro - whoosh:
                     frame = over(frame, r * 0.999, al)
             else:
-                frame, c = scene(t, bgc)
+                frame, c = scene(t, bg_at(t))
                 # entry: white flash + settle zoom
                 u = t - intro
                 if u < 0.5:
