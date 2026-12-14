@@ -1,0 +1,27 @@
+{
+ "image": "projects/beanie/photo.png",
+ "audio": "projects/beanie/music.wav",
+ "pad_top": 90,
+ "crop": [0, 0, 1080],
+ "pivot": [510, 520],
+ "anchor": [540, 1445],
+ "head_poly": [[300,-100],[720,-100],[720,440],[612,458],[598,500],[592,540],[562,556],[510,562],[460,556],[426,540],[414,500],[406,466],[385,445],[300,445]],
+ "head_poly_ext": [[300,-100],[720,-100],[720,440],[612,458],[605,500],[602,545],[565,582],[510,590],[455,582],[418,560],[414,500],[406,466],[385,445],[300,445]],
+ "neck_backing": {"poly": [[392,425],[625,425],[628,575],[395,575]], "color": [24,24,30], "outline": false},
+ "bg_hq_boxes": [[260, 0, 820, 720]],
+ "motion": "bop", "alternate": false, "rot_deg": 7, "squash": 0.03, "bop_gamma": 1.4, "lead": 0.0,
+ "wave_px": 0, "arm_deg": 0,
+ "bpm": 122.99, "beat_offset": 8.31,
+ "shake_px": 0, "overscan": 1.0,
+ "bg_anim": {"pan_px_per_s": 0, "zoom": 1.0, "pulse": 0.02, "bob_px": 0, "particles": 25, "particle_color": [255,255,255], "particle_speed": 30, "particle_strength": 0.55},
+ "intro_end": 7.57, "whoosh": 0.6, "duration": 17.58,
+ "font": "LilitaOne-Regular.ttf",
+ "title_lines": [
+  {"text": "HEADBOP", "color": [255,255,255], "size": 160, "y": 330, "t": 1.0},
+  {"text": "ANIMATION", "color": [190,190,195], "size": 120, "y": 480, "t": 2.0},
+  {"text": "TAG ME", "color": [120,230,255], "size": 100, "y": 680, "t": 4.5},
+  {"text": "IF USED", "color": [120,230,255], "size": 100, "y": 790, "t": 5.5}
+ ],
+ "output": "headbop.mp4",
+ "green_output": "headbop_greenscreen.mp4"
+}

@@ -86,6 +86,8 @@ def beat_grid(audio, cfg):
     # offset: least squares on detected beats given period
     offset = np.median((beats - beats[0]) % period - (period / 2)) + period / 2 + beats[0]
     offset = offset % period
+    if cfg.get("beat_offset") is not None:  # a known kick time anchors the grid
+        offset = cfg["beat_offset"] % period
     return period, offset, len(y) / sr
 
 
@@ -198,7 +200,18 @@ def main(cfg_path):
             cv2.circle(hole, (cx_, cy_), r_, 1, -1)
         hole = cv2.copyMakeBorder(hole, pad_top, 0, 0, 0, cv2.BORDER_CONSTANT, value=0)
         if pad_top: hole[:pad_top + 4] = 1
-        cv2.imwrite(bpath, lama(big, hole))
+        plate = lama(big, hole)
+        for bx0, by0, bx1, by1 in cfg.get("bg_hq_boxes", []):  # sharper fill where reveals are likely (around the head)
+            by0 += pad_top; by1 += pad_top
+            sub = plate.copy(); sub_hole = np.zeros_like(hole); sub_hole[by0:by1, bx0:bx1] = hole[by0:by1, bx0:bx1]
+            sub[sub_hole > 0] = 0
+            crop_img = big.copy(); crop_img[:by0] = plate[:by0]; crop_img[by1:] = plate[by1:]
+            crop_img[:, :bx0] = plate[:, :bx0]; crop_img[:, bx1:] = plate[:, bx1:]
+            hq = lama(crop_img, sub_hole)
+            wgt = np.zeros(hole.shape, np.float32); wgt[by0:by1, bx0:bx1] = 1
+            wgt = cv2.GaussianBlur(cv2.erode(wgt, np.ones((61, 61), np.uint8)), (0, 0), 15)[..., None]
+            plate = np.where(sub_hole[..., None] > 0, hq * wgt + plate * (1 - wgt), plate).astype(np.uint8)
+        cv2.imwrite(bpath, plate)
     bg = cv2.imread(bpath)
 
     def to_canvas(a):
