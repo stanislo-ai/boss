@@ -7,3 +7,4 @@ projects/*/*.png
 __pycache__/
 projects/*/*.m4a
 projects/*/*.wav
+*.zip
