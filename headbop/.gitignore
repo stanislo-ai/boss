@@ -8,3 +8,4 @@ __pycache__/
 projects/*/*.m4a
 projects/*/*.wav
 *.zip
+fonts/mangat.ttf
