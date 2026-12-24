@@ -76,6 +76,7 @@ class Rig:
             for p in d.get("add", []): m = np.maximum(m, s.poly(p))
             for p in d.get("dark_only", []):  # inside this area only ink belongs to the layer (gaps between strands)
                 m *= 1 - s.poly(p, 0) * np.clip((s.lum - 60) / 40, 0, 1)
+            for p in d.get("cut", []): m *= 1 - s.poly(p)
             return m
         head, body = mask(ch["head"]), mask(ch["body"])
         img = s.src.copy().astype(np.float32)
@@ -89,10 +90,14 @@ class Rig:
         if ch.get("back"): L.append((*s.layer(*patches(ch["back"])), "body"))
         keep = 1 if ch.get("paint") else 1 - np.clip(cv2.dilate(head, np.ones((ch.get("keep_px", 3),) * 2)), 0, 1)
         L.append((*s.layer(img, body * keep), "body"))
-        if ch["head"].get("under"): L.append((*s.layer(*patches(ch["head"]["under"])), "head"))
-        L.append((*s.layer(s.src, head), "head"))
-        if ch.get("front"): L.append((*s.layer(s.src, np.max([s.poly(p, .7) for p in ch["front"]], 0) * np.maximum(body, .0)), "body"))
-        if ch.get("front_lines"): L.append((*s.layer(*patches(ch["front_lines"])), "body"))
+        def add_head():
+            if ch["head"].get("under"): L.append((*s.layer(*patches(ch["head"]["under"])), "head"))
+            L.append((*s.layer(s.src, head), "head"))
+        def add_front():
+            if ch.get("front"): L.append((*s.layer(s.src, np.max([s.poly(p, .7) for p in ch["front"]], 0) * np.maximum(body, .0)), "body"))
+            if ch.get("front_lines"): L.append((*s.layer(*patches(ch["front_lines"])), "body"))
+        # a turtleneck hides the chin; an open collar goes under it so the whole jaw line stays visible
+        for step in ((add_front, add_head) if ch.get("front_under_head") else (add_head, add_front)): step()
         return dict(layers=L, full=np.maximum(head, body), piv=np.array(ch["pivot"]) * s.k, anc=np.array(ch["anchor"]) * s.k, rot=ch["rot"], name=ch["name"], shift=np.array(ch.get("shift", [0, 0])) * s.k)
 
     def make_plate(s):

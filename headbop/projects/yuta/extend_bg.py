@@ -1,5 +1,5 @@
 """Paints the tunnel above the source panel so the frame can be square: brick courses are continued in
-perspective on the right, a dark beamed ceiling fills the upper left, and the chapter title moves to the new corner."""
+perspective on the right and a dark beamed ceiling fills the upper left."""
 import cv2, numpy as np
 
 
@@ -50,9 +50,4 @@ def extend(r):
     keep = np.clip((ys - E - 1) / wide, 0, 1)[..., None]
     big[:n] = big[:n] * keep + up * (1 - keep)
     x0 = int(round(vx * r.k)); out = big[:r.OH, x0:x0 + r.OW].copy()
-    b = [int(v * r.k) for v in (24, 0, 210, 46)]; t = r.src[b[1]:b[3], b[0]:b[2]]  # chapter title, cut out with its white outline
-    g = (cv2.cvtColor(t, cv2.COLOR_BGR2GRAY) > 165).astype(np.uint8); g = cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((9, 9)))
-    cs, _ = cv2.findContours(g, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); a = np.zeros(g.shape, np.uint8)
-    cv2.drawContours(a, [c for c in cs if cv2.contourArea(c) > 60], -1, 255, -1); a = cv2.GaussianBlur(a.astype(np.float32) / 255, (0, 0), .8)[..., None]
-    X0, Y0 = 44, 44; q = out[Y0:Y0 + t.shape[0], X0:X0 + t.shape[1]]; q[:] = t * a + q * (1 - a)
     return np.clip(out, 0, 255).astype(np.uint8)
